@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نوّر نجومنا</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #0b0718 0%, #241247 65%, #4a235a 100%);
+      color: #fff;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      padding: 28px 20px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+    }
+    .moon { font-size: 56px; margin-bottom: 14px; }
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 999px;
+      border: 2px solid #f4c44e;
+      background: #fff;
+      color: #1a102b;
+      font-size: 18px;
+      text-align: center;
+      outline: none;
+      margin-bottom: 14px;
+    }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #f4c44e;
+      color: #1a102b;
+    }
+    .hidden { display: none; }
+    .stage { position: relative; width: 280px; height: 250px; margin: 16px auto; }
+    svg { width: 100%; height: 100%; overflow: visible; }
+    .star { font-size: 26px; transition: transform 0.25s ease, opacity 0.25s ease; }
+    .msg { min-height: 56px; font-size: 18px; line-height: 1.6; margin: 14px 0; }
+    .choices { display: flex; gap: 12px; justify-content: center; margin-top: 12px; }
+    .error { color: #ff9aa2; font-size: 14px; min-height: 20px; }
+    .memory-photo {
+      width: 100%;
+      max-width: 240px;
+      border-radius: 18px;
+      border: 2px solid #f4c44e;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      margin: 14px auto 0;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="lockScreen">
+    <div class="moon">🌙</div>
+    <input id="passInput" type="password" placeholder="الباسورد" />
+    <button id="unlockBtn">افتح السما</button>
+    <div class="error" id="errorMsg"></div>
+  </div>
+
+  <div class="card hidden" id="skyScreen">
+    <h2 id="titleText" style="margin:0 0 6px;">نوّر نجومنا</h2>
+    <div id="counterText" style="opacity:0.8;font-size:14px;">0 من 10</div>
+
+    <div class="stage">
+      <svg viewBox="0 0 280 250">
+        <polygon id="heartOutline"
+          points="140,225 45,140 25,85 65,40 115,55 140,95 165,55 215,40 255,85 235,140"
+          fill="rgba(255, 70, 110, 0)"
+          stroke="#f4c44e"
+          stroke-width="2.5"
+          stroke-dasharray="900"
+          stroke-dashoffset="900"
+          style="transition: stroke-dashoffset 1.4s ease, fill 1s ease;"
+        />
+        <g id="starsGroup"></g>
+      </svg>
+    </div>
+
+    <div class="msg" id="messageText">اضغط على الزر عشان تنوّر أول نجمة</div>
+    <button id="nextBtn">نوّر نجمة ✨</button>
+
+    <div class="choices hidden" id="choicesBox">
+      <button onclick="finish('أكيد')">أكيد</button>
+      <button onclick="finish('طبعًا')">طبعًا</button>
+    </div>
+
+    <img id="finalPhoto" class="memory-photo hidden" src="photo.jpg" alt="صورتنا" />
+  </div>
+
+  <script>
+    const PASSCODE = "30.10.26";
+    const messages = [
+      "أول مرة اتكلمنا، ماكنتش أعرف إنك هتبقى يومي كله",
+      "ضحكتك بتصلّح أي يوم وحش",
+      "بحب إنك فاكر تفاصيلِي الصغيرة",
+      "حتى سكوتنا سوا حلو",
+      "إنت أول حد عايز أحكيله",
+      "معاك بحس إني في بيتي",
+      "خناقاتنا بتخلص، وإحنا لأ",
+      "لسه بفرح لما اسمك يظهر على موبايلي",
+      "عايز أعمل معاك ذكريات أكتر",
+      "ولو الزمن رجع، هختارك تاني"
+    ];
+
+    const coords = [
+      [140,95], [165,55], [215,40], [255,85], [235,140],
+      [140,225], [45,140], [25,85], [65,40], [115,55]
+    ];
+
+    const starsGroup = document.getElementById("starsGroup");
+    const starNodes = coords.map(([x, y]) => {
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", x);
+      t.setAttribute("y", y + 9);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("class", "star");
+      t.setAttribute("opacity", "0.28");
+      t.textContent = "★";
+      starsGroup.appendChild(t);
+      return t;
+    });
+
+    let step = 0;
+
+    document.getElementById("unlockBtn").onclick = () => {
+      const val = document.getElementById("passInput").value.trim();
+      if (val === PASSCODE) {
+        document.getElementById("lockScreen").classList.add("hidden");
+        document.getElementById("skyScreen").classList.remove("hidden");
+      } else {
+        document.getElementById("errorMsg").textContent = "الباسورد غلط، جرّب تاني";
+      }
+    };
+
+    document.getElementById("nextBtn").onclick = () => {
+      if (step >= messages.length) return;
+      starNodes[step].setAttribute("fill", "#f4c44e");
+      starNodes[step].setAttribute("opacity", "1");
+      document.getElementById("messageText").textContent = messages[step];
+      step++;
+      document.getElementById("counterText").textContent = `${step} من 10`;
+
+      if (step === messages.length) {
+        document.getElementById("nextBtn").classList.add("hidden");
+        const outline = document.getElementById("heartOutline");
+        outline.setAttribute("stroke-dashoffset", "0");
+        outline.setAttribute("fill", "rgba(255, 70, 110, 0.25)");
+        setTimeout(() => {
+          document.getElementById("messageText").innerHTML =
+            "من بين كل النجوم، اخترتك إنت ❤️<br><small>سنة 2027 لينا سوا؟</small>";
+          document.getElementById("choicesBox").classList.remove("hidden");
+        }, 1200);
+      }
+    };
+
+    function finish(choice) {
+      document.getElementById("choicesBox").classList.add("hidden");
+      document.getElementById("messageText").innerHTML = `${choice} ❤️<br>بحبك يسوفي♥️<br>كل سنة وإحنا سوا`;
+      document.getElementById("finalPhoto").classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
